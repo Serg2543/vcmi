@@ -198,6 +198,13 @@ public:
 
 	virtual void damage(int64_t & amount) = 0;
 	virtual HealInfo heal(int64_t & amount, EHealLevel level, EHealPower power) = 0;
+
+	// Partial attacks / retaliations
+	static bool isPartialAttacksEnabled();
+	static constexpr int64_t minAttackCost = static_cast<int32_t>(0.1 * GameConstants::PERMILLE_SCALE);
+	static constexpr int64_t minRetaliationCost = static_cast<int32_t>(0.1 * GameConstants::PERMILLE_SCALE);
+	virtual int64_t getAttackPartialFactor() const = 0;      // Returns what fraction of a full action is available capped at PERMILLE_SCALE for full action
+	virtual int64_t getRetaliationPartialFactor() const = 0; // Returns what fraction of a full retaliation is available capped at PERMILLE_SCALE for full action
 };
 
 class DLL_LINKAGE UnitInfo final : public scripting::ApiSerializable<UnitInfo>

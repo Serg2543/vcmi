@@ -150,6 +150,10 @@ int32_t CRetaliations::total() const
 
 	//after dispel bonus should remain during current round
 	int32_t val = 1 + totalProxy.getValue();
+
+	if (Unit::isPartialAttacksEnabled())
+		val *= GameConstants::PERMILLE_SCALE;
+
 	vstd::amax(totalCache, val);
 	return totalCache;
 }
@@ -159,13 +163,28 @@ bool CRetaliations::canUseAfterBeingAttacked() const
 	if(noRetaliationPersistent.hasBonus())
 		return false;
 
-	return unlimited.hasBonus() || std::max(totalCache, 1 + totalProxy.getValue()) > used;
+	int32_t val = 1 + totalProxy.getValue();
+
+	if (Unit::isPartialAttacksEnabled())
+		val *= GameConstants::PERMILLE_SCALE;
+
+	return unlimited.hasBonus() || std::max(totalCache, val) > used;
 }
 
 void CRetaliations::reset()
 {
 	CAmmo::reset();
 	totalCache = 0;
+}
+void CRetaliations::use(int32_t amount)
+{
+	if (Unit::isPartialAttacksEnabled())
+	{
+		if (amount < Unit::minRetaliationCost) amount = Unit::minRetaliationCost;
+		int32_t avail = available();
+		if (avail - amount < Unit::minRetaliationCost) amount = avail;
+	}
+	CAmmo::use(amount);
 }
 
 void CRetaliations::serializeJson(JsonSerializeFormat & handler)
@@ -953,10 +972,10 @@ HealInfo CUnitState::heal(int64_t & amount, EHealLevel level, EHealPower power)
 	return {};
 }
 
-void CUnitState::afterAttack(bool ranged, bool counter)
+void CUnitState::afterAttack(bool ranged, bool counter, int64_t actionCost)
 {
 	if(counter)
-		counterAttacks.use();
+		counterAttacks.use(static_cast<int32_t>(actionCost));
 
 	if(ranged)
 		shots.use();
@@ -1000,6 +1019,23 @@ void CUnitState::onRemoved()
 	ghostPending = false;
 	ghost = true;
 }
+
+// Partial attacks / retaliations
+int64_t CUnitState::getAttackPartialFactor() const
+{
+	return GameConstants::PERMILLE_SCALE; // Stub for regular attacks - to be implemented
+}
+
+int64_t CUnitState::getRetaliationPartialFactor() const
+{
+	assert(isPartialAttacksEnabled()); // Never should be called when mod is disabled
+	const int64_t avail = counterAttacks.available();
+	assert(avail >= 0); // Retaliation pool should never go negative
+
+	return std::min(avail, GameConstants::PERMILLE_SCALE);
+}
+
+
 
 CUnitStateDetached::CUnitStateDetached(const IUnitInfo * unit_, const IBonusBearer * bonus_, bool snapshotBonuses):
 	unit(unit_),

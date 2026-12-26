@@ -127,7 +127,8 @@
 				"areaShotCanTargetEmptyHex" :   { "type" : "boolean" },
 				"noSpellHitAndRunRounds" :      { "type" : "number" },
 				"surrenderCostDivisor" :        { "type" : "number" },
-				"surrenderCostIncludesWarMachines" : { "type" : "boolean" }
+				"surrenderCostIncludesWarMachines" : { "type" : "boolean" },
+				"partialAttacksEnabled" :       { "type" : "boolean" }
 			}
 		},
 		"creatures": {

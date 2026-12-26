@@ -87,6 +87,7 @@ public:
 
 	/// Whether retaliation is possible once the incoming attack removes UNTIL_BEING_ATTACKED bonuses
 	bool canUseAfterBeingAttacked() const;
+	void use(int32_t amount = 1) override;
 
 	void serializeJson(JsonSerializeFormat & handler) override;
 private:
@@ -271,7 +272,7 @@ public:
 
 	FactionID getFactionID() const override;
 
-	void afterAttack(bool ranged, bool counter);
+	void afterAttack(bool ranged, bool counter, int64_t actionCost = 1); // attacksSpent = fraction of a full attack that was used to kill the target stack (default 1 as if not modded)
 
 	void afterNewRound();
 
@@ -280,6 +281,10 @@ public:
 	void makeGhost();
 
 	void onRemoved();
+
+	// Partial attacks / retaliations
+	int64_t getAttackPartialFactor() const override;
+	int64_t getRetaliationPartialFactor() const override;
 
 private:
 	const IUnitEnvironment * env;

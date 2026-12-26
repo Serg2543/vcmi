@@ -980,7 +980,28 @@ DamageEstimation CBattleInfoCallback::calculateDmgRange(const BattleAttackInfo &
 	payload.defenseFactorPerPoint = LIBRARY->engineSettings()->getDouble(EGameSettings::COMBAT_DEFENSE_POINT_DAMAGE_FACTOR);
 	payload.defenseFactorCap = LIBRARY->engineSettings()->getDouble(EGameSettings::COMBAT_DEFENSE_POINT_DAMAGE_FACTOR_CAP);
 
-	return script->calculate(*this, payload);
+	DamageEstimation res = script->calculate(*this, payload);
+
+	// Partial attacks / retaliations
+	// Scale damage and casualties by a factor that combines partial attacks left and potential splash damage
+	int64_t totalFactor = info.splashFactor;
+	int64_t scale = GameConstants::PERMILLE_SCALE; // Maintain double precision
+	if (Unit::isPartialAttacksEnabled())
+	{
+		int64_t partialFactor = info.counter ? info.attacker->getRetaliationPartialFactor() : info.attacker->getAttackPartialFactor();
+		totalFactor *= partialFactor;
+		scale *= GameConstants::PERMILLE_SCALE;
+	}
+
+	res.damage.min = (res.damage.min * totalFactor + scale / 2) / scale;
+	res.damage.max = (res.damage.max * totalFactor + scale / 2) / scale;
+	res.kills.min = (res.kills.min * totalFactor + scale / 2) / scale;
+	if (res.damage.min == res.damage.max) // if damage is equal, force kills to be equal, Otherwise, round up kills.max
+		res.kills.max = res.kills.min;
+	else
+		res.kills.max = (res.kills.max * totalFactor + scale - 1) / scale;
+
+	return res;
 }
 
 DamageEstimation CBattleInfoCallback::battleEstimateDamage(const battle::Unit * attacker, const battle::Unit * defender, const BattleHex & attackerPosition, DamageEstimation * retaliationDmg) const

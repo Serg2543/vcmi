@@ -321,6 +321,13 @@ int Unit::getRawSurrenderCost() const
 		return 0;
 }
 
+// Partial attacks / retaliations
+bool Unit::isPartialAttacksEnabled()
+{
+	bool enabled = LIBRARY->engineSettings()->getBoolean(EGameSettings::COMBAT_PARTIAL_ATTACKS_ENABLED);
+	return enabled;
+}
+
 ///UnitInfo
 void UnitInfo::serializeJson(JsonSerializeFormat & handler)
 {

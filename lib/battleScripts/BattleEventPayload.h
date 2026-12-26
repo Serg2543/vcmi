@@ -28,6 +28,7 @@ struct DLL_LINKAGE AttackedTarget final : public scripting::ApiSerializable<Atta
 {
 	const battle::Unit * unit = nullptr;
 	int64_t damage = 0;
+	int64_t damageWithOverkill = 0;
 	int32_t killed = 0;
 	int64_t damageBeforeDefense = 0;
 	int64_t healthBeforeAttack = 0;
@@ -39,6 +40,7 @@ struct DLL_LINKAGE AttackedTarget final : public scripting::ApiSerializable<Atta
 	{
 		s("unit",   unit,   "Target unit.");
 		s("damage", damage, "Damage dealt to the target.");
+		s("damageWithOverkill", damageWithOverkill, "Damage dealt to the target not capped at stack total HP.");
 		s("killed", killed, "Creatures killed in the target stack.");
 		s("damageBeforeDefense", damageBeforeDefense, "Damage before applying target defence modifiers.");
 		s("healthBeforeAttack", healthBeforeAttack, "Target health before the attack.");

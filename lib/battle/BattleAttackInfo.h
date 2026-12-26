@@ -10,6 +10,7 @@
 #pragma once
 
 #include "BattleHex.h"
+#include "constants\NumericConstants.h"
 
 namespace battle
 {
@@ -31,6 +32,8 @@ struct DLL_LINKAGE BattleAttackInfo
 	bool unluckyStrike = false;
 	bool deathBlow     = false;
 	bool doubleDamage  = false;
+	bool counter       = false;
+	int64_t splashFactor = GameConstants::PERMILLE_SCALE;
 
 	BattleAttackInfo(const battle::Unit * Attacker, const battle::Unit * Defender, int chargeDistance, bool Shooting);
 	BattleAttackInfo reverse() const;

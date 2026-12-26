@@ -837,7 +837,22 @@ void BattleActionProcessor::makeAttack(const CBattleInfoCallback & battle, const
 
 	// only primary target
 	if(defender && defender->alive())
-		applyBattleEffects(battle, bat, attackerState, payload, defender, attack.distance, false);
+		applyBattleEffects(battle, bat, attackerState, payload, defender, attack.distance, false, 0);
+
+	int64_t splashFactor = GameConstants::PERMILLE_SCALE; // Base splash multiplier, default is 100%
+	// Partial attacks / retaliations
+	// Calculate attacksSpent strictly from the primary target, relative to remaining (not full) attacks
+	int64_t actionCost = 1; // Default = 1 if unmodded
+	if(battle::Unit::isPartialAttacksEnabled() && !payload.targets.empty())
+	{
+		const auto & primary = payload.targets.front();
+		if(attack.counter && primary.damageWithOverkill > 0) // Apply only for retaliations for now
+			actionCost = GameConstants::PERMILLE_SCALE * primary.damage / primary.damageWithOverkill;
+		else
+			actionCost = GameConstants::PERMILLE_SCALE;
+		// Scale splash damage to secondary targets to match "the effort" spent on primary attack
+		splashFactor = (actionCost * splashFactor + GameConstants::PERMILLE_SCALE / 2) / GameConstants::PERMILLE_SCALE;
+	}
 
 	for(const auto * unit : secondaryTargets)
 	{
@@ -845,13 +860,13 @@ void BattleActionProcessor::makeAttack(const CBattleInfoCallback & battle, const
 		if(!unit->alive())
 			continue;
 
-		applyBattleEffects(battle, bat, attackerState, payload, unit, attack.distance, true);
+		applyBattleEffects(battle, bat, attackerState, payload, unit, attack.distance, true, splashFactor);
 		removeBonuses(battle, unit, *unit->getAllBonuses(Bonus::UntilTakingIndirectDamage));
 	}
 
 	markSpellLikeAttack(attacker, bat);
 
-	attackerState->afterAttack(attack.ranged, attack.counter);
+	attackerState->afterAttack(attack.ranged, attack.counter, actionCost);
 
 	{
 		UnitChanges info(attackerState->unitId(), UnitChanges::EOperation::UPDATE);
@@ -1039,7 +1054,7 @@ void BattleActionProcessor::handleAfterAttackCasting(const CBattleInfoCallback &
 		attackCasting(battle, payload.ranged, BonusType::SPELL_AFTER_ATTACK, attacker, defender);
 }
 
-void BattleActionProcessor::applyBattleEffects(const CBattleInfoCallback & battle, BattleAttack & bat, std::shared_ptr<battle::CUnitState> attackerState, BattleEventPayload & payload, const battle::Unit * def, int distance, bool secondary) const
+void BattleActionProcessor::applyBattleEffects(const CBattleInfoCallback & battle, BattleAttack & bat, std::shared_ptr<battle::CUnitState> attackerState, BattleEventPayload & payload, const battle::Unit * def, int distance, bool secondary, int64_t splashMultiplier) const
 {
 	BattleStackAttacked bsa;
 	if(secondary)
@@ -1054,16 +1069,22 @@ void BattleActionProcessor::applyBattleEffects(const CBattleInfoCallback & battl
 	// SoD: lucky strike only affects creature that was directly attacked; HotA: affects every target of a multi-target attack
 	bai.luckyStrike  = bat.lucky() && (!secondary || gameHandler->gameInfo().getSettings().getBoolean(EGameSettings::COMBAT_LUCKY_STRIKE_AFFECTS_ALL_TARGETS));
 	bai.unluckyStrike  = bat.unlucky();
+	bai.counter = bat.counter();
+
+	AttackedTarget target;
+
+	if (secondary && bat.counter())
+		bai.splashFactor = splashMultiplier;
 
 	auto range = battle.calculateDmgRange(bai);
 	{
 		bsa.damageAmount = battle.getBattle()->getActualDamage(range.damage, attackerState->getCount(), gameHandler->getRandomGenerator());
+		target.damageWithOverkill = bsa.damageAmount;
 		CStack::prepareAttacked(bsa, gameHandler->getRandomGenerator(), bai.defender->acquireState()); //calculate casualties
 	}
 
 	bat.bsa.push_back(bsa); //add this stack to the list of victims after drain life has been calculated
 
-	AttackedTarget target;
 	target.unit = def;
 	target.damage = bsa.damageAmount;
 	target.killed = bsa.killedAmount;

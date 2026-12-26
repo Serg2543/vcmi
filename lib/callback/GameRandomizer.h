@@ -100,6 +100,8 @@ public:
 	explicit GameRandomizer(const IGameInfoCallback & gameInfo);
 	~GameRandomizer();
 
+	bool rollChance(double chance);
+
 	PrimarySkill rollPrimarySkillForLevelup(const CGHeroInstance * hero) override;
 	SecondarySkill rollSecondarySkillForLevelup(const CGHeroInstance * hero, const std::set<SecondarySkill> & candidates) override;
 	std::vector<SecondarySkill> rollSecondarySkills(const CGHeroInstance * hero) override;

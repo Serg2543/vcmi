@@ -59,6 +59,10 @@ GameRandomizer::GameRandomizer(const IGameInfoCallback & gameInfo)
 
 GameRandomizer::~GameRandomizer() = default;
 
+bool GameRandomizer::rollChance(double chance)
+{
+    return getDefault().nextDouble(0.0, 1.0) < chance;
+}
 
 bool GameRandomizer::rollMoraleLuck(std::map<ObjectInstanceID, RandomGeneratorWithBias> & seeds, ObjectInstanceID actor, int moraleLuckValue, EGameSettings biasValueSetting, EGameSettings diceSizeSetting, EGameSettings chanceVectorSetting)
 {

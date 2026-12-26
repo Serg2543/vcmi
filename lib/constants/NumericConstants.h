@@ -11,6 +11,9 @@
 
 namespace GameConstants
 {
+	constexpr int64_t PERMILLE_SCALE = 1000;
+	constexpr int64_t PERCENT_SCALE = 100;
+
 	constexpr int PUZZLE_MAP_PIECES = 48;
 	constexpr int SEER_HUT_NAMES = 48;
 	constexpr int RANDOM_SIGNS = 25; ///< texts core.randsign.*, used by signs and bottles without a message
